@@ -1,22 +1,22 @@
 terraform {
   required_providers {
     google = {
-      source = "hashicorp/google"
+      source  = "hashicorp/google"
       version = "7.20.0"
     }
   }
 }
 
 provider "google" {
-  project = "dtc-de-course-487802"
-  region  = "asia-southeast1"
-  zone    = "asia-southeast1-a"
+  project = var.project
+  region  = var.location
+  zone    = var.zone
 }
 
 resource "google_storage_bucket" "demo-bucket" {
-  name          = "dtc-de-course-487802-terra-bucket"
-  location      = "ASIA-SOUTHEAST1"
-  force_destroy = true
+  name                        = var.gcs_bucket_name
+  location                    = var.location
+  force_destroy               = true
   uniform_bucket_level_access = true
 
   lifecycle_rule {
@@ -36,4 +36,29 @@ resource "google_storage_bucket" "demo-bucket" {
       type = "AbortIncompleteMultipartUpload"
     }
   }
+}
+
+resource "google_bigquery_dataset" "demo_dataset" {
+  dataset_id                  = var.bq_dataset_name
+  description                 = var.bq_dataset_description
+  location                    = var.location
+  default_table_expiration_ms = 3600000
+
+  labels = {
+    env = "default"
+  }
+
+  access {
+    role          = "roles/bigquery.dataOwner"
+    user_by_email = google_service_account.bqowner.email
+  }
+
+  access {
+    role   = "READER"
+    domain = "hashicorp.com"
+  }
+}
+
+resource "google_service_account" "bqowner" {
+  account_id = "bqowner"
 }
